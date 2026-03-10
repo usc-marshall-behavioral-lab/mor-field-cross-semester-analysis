@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOR Field Study — Pipeline Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f4f1;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fafaf8;
+  --border: #e0ded9;
+  --border-light: #ebe9e5;
+  --text: #3d3a35;
+  --text-bright: #1a1714;
+  --text-muted: #8a857d;
+  --accent: #b45309;
+  --accent-dim: rgba(180,83,9,0.06);
+  --green: #16753a;
+  --green-dim: rgba(22,117,58,0.06);
+  --blue: #2563a8;
+  --blue-dim: rgba(37,99,168,0.06);
+  --red: #c53030;
+  --red-dim: rgba(197,48,48,0.06);
+  --purple: #6d28d9;
+  --purple-dim: rgba(109,40,217,0.06);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.65;font-size:0.94rem;-webkit-font-smoothing:antialiased;}
+::selection{background:var(--accent);color:white;}
+
+/* ── TOP BAR ── */
+.topbar{position:sticky;top:0;z-index:100;background:rgba(245,244,241,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 2rem;}
+.topbar-inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:52px;}
+.topbar-brand{font-family:'IBM Plex Mono',monospace;font-size:0.72rem;font-weight:600;color:var(--accent);letter-spacing:0.04em;text-transform:uppercase;}
+.topbar-brand span{color:var(--text-muted);font-weight:400;margin-left:0.5rem;}
+.topbar-tabs{display:flex;gap:0;}
+.topbar-tab{padding:0 1rem;height:52px;display:flex;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;text-decoration:none;}
+.topbar-tab:hover{color:var(--text);background:rgba(0,0,0,0.02);}
+.topbar-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.topbar-updated{font-family:'IBM Plex Mono',monospace;font-size:0.62rem;color:var(--text-muted);}
+@media(max-width:900px){
+  .topbar-tabs{display:none;}
+  .topbar-inner{height:44px;}
+}
+
+/* ── MOBILE NAV ── */
+.mobile-menu-btn{display:none;background:none;border:1px solid var(--border);padding:0.25rem 0.6rem;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:0.65rem;color:var(--text);cursor:pointer;}
+@media(max-width:900px){.mobile-menu-btn{display:block;}}
+.mobile-nav{display:none;position:fixed;top:44px;left:0;right:0;bottom:0;background:rgba(245,244,241,0.98);z-index:99;padding:1.5rem;}
+.mobile-nav.open{display:block;}
+.mobile-nav a{display:block;padding:0.6rem 0.75rem;color:var(--text);text-decoration:none;font-family:'IBM Plex Mono',monospace;font-size:0.78rem;border-radius:4px;}
+.mobile-nav a:hover{background:rgba(0,0,0,0.03);}
+
+/* ── LAYOUT ── */
+.wrap{max-width:1280px;margin:0 auto;padding:0 2rem;}
+section{padding:2.5rem 0;}
+@media(max-width:900px){.wrap{padding:0 1rem;}}
+
+/* ── HERO METRICS ── */
+.hero{padding:2.5rem 0 1rem;border-bottom:1px solid var(--border);}
+.hero-title{font-family:'Instrument Serif',serif;font-size:2.2rem;color:var(--text-bright);margin-bottom:0.25rem;}
+.hero-sub{color:var(--text-muted);font-size:0.85rem;max-width:680px;margin-bottom:1.5rem;}
+.status-row{display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.5rem;}
+.status-pill{display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.65rem;border-radius:100px;font-family:'IBM Plex Mono',monospace;font-size:0.6rem;letter-spacing:0.03em;border:1px solid var(--border-light);}
+.status-pill .dot{width:6px;height:6px;border-radius:50%;}
+.status-pill.done .dot{background:var(--text-muted);}
+.status-pill.active .dot{background:var(--accent);box-shadow:0 0 5px rgba(180,83,9,0.3);}
+.status-pill.active{border-color:rgba(180,83,9,0.25);background:var(--accent-dim);}
+
+/* ── METRIC GRID ── */
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:0.75rem;margin:1.5rem 0;}
+.metric-card{background:var(--bg-card);border:1px solid var(--border-light);border-radius:8px;padding:1rem;position:relative;overflow:hidden;}
+.metric-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.metric-card.amber::before{background:var(--accent);}
+.metric-card.green::before{background:var(--green);}
+.metric-card.red::before{background:var(--red);}
+.metric-card.blue::before{background:var(--blue);}
+.metric-card.purple::before{background:var(--purple);}
+.mc-value{font-family:'IBM Plex Mono',monospace;font-size:1.6rem;font-weight:600;color:var(--text-bright);line-height:1.1;}
+.mc-label{font-family:'IBM Plex Mono',monospace;font-size:0.58rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:0.3rem;}
+.mc-sub{font-family:'IBM Plex Mono',monospace;font-size:0.58rem;color:var(--text-muted);margin-top:0.15rem;}
+.mc-delta{font-family:'IBM Plex Mono',monospace;font-size:0.62rem;margin-top:0.25rem;}
+.mc-delta.up{color:var(--green);}
+.mc-delta.down{color:var(--red);}
+
+/* ── SECTION PANELS ── */
+.panel{background:var(--bg-card);border:1px solid var(--border-light);border-radius:10px;padding:1.75rem;margin-bottom:1.25rem;}
+.panel-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.5rem;}
+.panel-title{font-family:'Instrument Serif',serif;font-size:1.3rem;color:var(--text-bright);}
+.panel-badge{font-family:'IBM Plex Mono',monospace;font-size:0.6rem;padding:0.2rem 0.6rem;border-radius:4px;letter-spacing:0.06em;text-transform:uppercase;}
+.panel-badge.amber{background:var(--accent-dim);color:var(--accent);}
+.panel-badge.green{background:var(--green-dim);color:var(--green);}
+.panel-badge.blue{background:var(--blue-dim);color:var(--blue);}
+.panel-badge.red{background:var(--red-dim);color:var(--red);}
+.panel-badge.purple{background:var(--purple-dim);color:var(--purple);}
+.panel-desc{color:var(--text-muted);font-size:0.84rem;margin-bottom:1.25rem;max-width:680px;}
+h3{font-family:'IBM Plex Sans',sans-serif;font-size:0.95rem;font-weight:600;color:var(--text-bright);margin:1.75rem 0 0.75rem;}
+
+/* ── TABLES ── */
+table{width:100%;border-collapse:collapse;font-size:0.82rem;margin:0.75rem 0;}
+th{font-family:'IBM Plex Mono',monospace;font-size:0.62rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);text-align:left;padding:0.5rem 0.6rem;border-bottom:2px solid var(--border);}
+td{padding:0.5rem 0.6rem;border-bottom:1px solid var(--border-light);color:var(--text);}
+tr:hover td{background:rgba(0,0,0,0.01);}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:0.78rem;}
+.good{color:var(--green);font-weight:600;}
+.bad{color:var(--red);font-weight:600;}
+.muted{color:var(--text-muted);}
+.pct{font-size:0.68rem;color:var(--text-muted);}
+
+/* ── SPLIT PANELS ── */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:0.75rem 0;}
+.split-label{font-family:'IBM Plex Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.4rem 0.6rem;border-radius:5px 5px 0 0;font-weight:600;}
+.split-label.fall{background:rgba(180,83,9,0.06);color:var(--accent);border-bottom:2px solid var(--accent);}
+.split-label.spring{background:rgba(37,99,168,0.06);color:var(--blue);border-bottom:2px solid var(--blue);}
+@media(max-width:900px){.split{grid-template-columns:1fr;}}
+
+/* ── CALLOUT ── */
+.callout{border-left:3px solid;border-radius:0 6px 6px 0;padding:1rem 1.2rem;margin:1rem 0;font-size:0.86rem;}
+.callout.amber{border-color:var(--accent);background:var(--accent-dim);}
+.callout.green{border-color:var(--green);background:var(--green-dim);}
+.callout.blue{border-color:var(--blue);background:var(--blue-dim);}
+.callout.red{border-color:var(--red);background:var(--red-dim);}
+.callout.purple{border-color:var(--purple);background:var(--purple-dim);}
+.callout-label{font-family:'IBM Plex Mono',monospace;font-size:0.62rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;font-weight:600;}
+.callout.amber .callout-label{color:var(--accent);}
+.callout.green .callout-label{color:var(--green);}
+.callout.blue .callout-label{color:var(--blue);}
+.callout.red .callout-label{color:var(--red);}
+
+/* ── BAR ── */
+.bar-row{display:flex;align-items:center;gap:0.5rem;margin:0.4rem 0;}
+.bar-label{font-family:'IBM Plex Mono',monospace;font-size:0.68rem;color:var(--text-muted);min-width:70px;text-align:right;}
+.bar-track{flex:1;height:18px;background:var(--bg);border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;transition:width 0.8s cubic-bezier(0.22,1,0.36,1);width:0;}
+.bar-fill.amber{background:var(--accent);}
+.bar-fill.green{background:var(--green);}
+.bar-fill.blue{background:var(--blue);}
+.bar-fill.red{background:var(--red);}
+.bar-fill.purple{background:var(--purple);}
+.bar-val{font-family:'IBM Plex Mono',monospace;font-size:0.65rem;color:var(--text-muted);min-width:40px;}
+
+/* ── REVEAL ── */
+.reveal{opacity:0;transform:translateY(10px);transition:opacity 0.4s,transform 0.4s;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* ── FOOTER ── */
+footer{border-top:1px solid var(--border);padding:2rem 0;margin-top:1rem;}
+footer p{font-family:'IBM Plex Mono',monospace;font-size:0.62rem;color:var(--text-muted);line-height:1.8;}
+
+/* ── MINI-GRID ── */
+.mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.5rem;margin:0.75rem 0;}
+.mini-card{background:var(--bg);border:1px solid var(--border-light);border-radius:6px;padding:0.6rem 0.75rem;text-align:center;}
+.mini-val{font-family:'IBM Plex Mono',monospace;font-size:1.1rem;font-weight:600;color:var(--text-bright);}
+.mini-label{font-family:'IBM Plex Mono',monospace;font-size:0.55rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-top:0.15rem;}
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-brand">MOR Field Study<span>Pipeline Dashboard</span></div>
+    <div class="topbar-tabs">
+      <a class="topbar-tab active" onclick="go('#top')">Overview</a>
+      <a class="topbar-tab" onclick="go('#timing')">Timing</a>
+      <a class="topbar-tab" onclick="go('#conversion')">Conversion</a>
+      <a class="topbar-tab" onclick="go('#email')">Email</a>
+      <a class="topbar-tab" onclick="go('#domain')">Domain</a>
+      <a class="topbar-tab" onclick="go('#current')">Current</a>
+      <a class="topbar-tab" onclick="go('#watch')">Watch</a>
+    </div>
+    <div style="display:flex;align-items:center;gap:1rem;">
+      <div class="topbar-updated">Mar 10, 2026</div>
+      <button class="mobile-menu-btn" onclick="document.querySelector('.mobile-nav').classList.toggle('open')">Menu</button>
+    </div>
+  </div>
+</div>
+<div class="mobile-nav">
+  <a onclick="go('#top');document.querySelector('.mobile-nav').classList.remove('open')">Overview</a>
+  <a onclick="go('#timing');document.querySelector('.mobile-nav').classList.remove('open')">Timing</a>
+  <a onclick="go('#conversion');document.querySelector('.mobile-nav').classList.remove('open')">Conversion</a>
+  <a onclick="go('#email');document.querySelector('.mobile-nav').classList.remove('open')">Email Quality</a>
+  <a onclick="go('#domain');document.querySelector('.mobile-nav').classList.remove('open')">Domain Match</a>
+  <a onclick="go('#current');document.querySelector('.mobile-nav').classList.remove('open')">Current Semester</a>
+  <a onclick="go('#watch');document.querySelector('.mobile-nav').classList.remove('open')">Watch Items</a>
+</div>
+
+<div class="wrap">
+
+<!-- ════════════ HERO ════════════ -->
+<section class="hero" id="top">
+  <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+    <h1 class="hero-title">Pipeline Dashboard</h1>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:0.6rem;color:var(--text-muted);">BUAD 304 · MOR Field Study · Updated Mar 10, 2026</div>
+  </div>
+  <p class="hero-sub">Tracking submission quality, survey conversion, and response timing across all semesters. Conversion rates trace each student's submitted contacts through to survey completion, linked by student ID.</p>
+
+  <div class="status-row">
+    <span class="status-pill done"><span class="dot"></span>Fall '23</span>
+    <span class="status-pill done"><span class="dot"></span>Spr '24</span>
+    <span class="status-pill done"><span class="dot"></span>Fall '24</span>
+    <span class="status-pill done"><span class="dot"></span>Spr '25</span>
+    <span class="status-pill done"><span class="dot"></span>Fall '25</span>
+    <span class="status-pill active"><span class="dot"></span>Spr '26 — collecting</span>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric-card amber">
+      <div class="mc-value">6</div>
+      <div class="mc-label">Semesters tracked</div>
+      <div class="mc-sub">Fall '23 – Spring '26</div>
+    </div>
+    <div class="metric-card green">
+      <div class="mc-value">16.6%</div>
+      <div class="mc-label">Best all-3 rate</div>
+      <div class="mc-sub">Fall 2024 · n=187</div>
+    </div>
+    <div class="metric-card red">
+      <div class="mc-value">6.2%</div>
+      <div class="mc-label">Fall 2025 all-3 rate</div>
+      <div class="mc-sub">32 of 513 triads</div>
+    </div>
+    <div class="metric-card amber">
+      <div class="mc-value">2.5–2.9×</div>
+      <div class="mc-label">Work vs personal gap</div>
+      <div class="mc-sub">Fall 2025 · all roles</div>
+    </div>
+    <div class="metric-card green">
+      <div class="mc-value">56.4%</div>
+      <div class="mc-label">All-work triads</div>
+      <div class="mc-sub">Spr '26 · ↑ from 36.6%</div>
+    </div>
+    <div class="metric-card blue">
+      <div class="mc-value">79.3%</div>
+      <div class="mc-label">Domain match rate</div>
+      <div class="mc-sub">Spr '26 · ↑ from 58.6%</div>
+    </div>
+    <div class="metric-card purple">
+      <div class="mc-value">~44 min</div>
+      <div class="mc-label">Median FE duration</div>
+      <div class="mc-sub">Stable across semesters</div>
+    </div>
+    <div class="metric-card amber">
+      <div class="mc-value">261</div>
+      <div class="mc-label">Valid submissions</div>
+      <div class="mc-sub">Spr '26 · of 544 students</div>
+    </div>
+  </div>
+</section>
+<!-- ════════════ TIMING ════════════ -->
+<section id="timing">
+  <div class="panel reveal">
+    <div class="panel-header">
+      <div class="panel-title">Distribution Timing</div>
+      <span class="panel-badge amber">Timing</span>
+    </div>
+    <p class="panel-desc">Survey response windows and time-to-50% for focal employee responses. Semesters with earlier distribution have exhibited faster engagement.</p>
+
+    <div class="split">
+      <div>
+        <div class="split-label fall">Fall Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Window</th><th>Days to 50%</th><th>FE responses</th></tr></thead>
+          <tbody>
+            <tr><td>Fall 2023</td><td class="mono">Oct 12 – Nov 20</td><td class="mono">11 days</td><td class="mono">133 <span class="pct">/ 355</span></td></tr>
+            <tr><td>Fall 2024*</td><td class="mono">Nov 4 – Dec 7</td><td class="mono good">4 days</td><td class="mono">63 <span class="pct">/ 187</span></td></tr>
+            <tr><td><strong>Fall 2025</strong></td><td class="mono">Nov 24 – Dec 11</td><td class="mono bad">18 days**</td><td class="mono">131 <span class="pct">/ 513</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="split-label spring">Spring Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Window</th><th>Days to 50%</th><th>FE responses</th></tr></thead>
+          <tbody>
+            <tr><td>Spring 2024</td><td class="mono">Mar 26 – May 2</td><td class="mono">9 days</td><td class="mono">112 <span class="pct">/ 319</span></td></tr>
+            <tr><td>Spring 2025</td><td class="mono">Apr 4 – May 5</td><td class="mono good">3 days</td><td class="mono">73 <span class="pct">/ 263</span></td></tr>
+            <tr><td class="muted">Spring 2026</td><td class="mono muted">TBD</td><td class="mono muted">TBD</td><td class="mono muted">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p style="font-size:0.72rem;color:var(--text-muted);margin-top:0.5rem;">*Fall 2024: 48 FE responses could not be linked (student ID inconsistently populated). **Fall 2025: batch distribution compressed window to 18 days. Earlier responses (Oct 29, Nov 9) confirmed as test/preview.</p>
+
+    <h3>Response concentration</h3>
+    <div class="split">
+      <div>
+        <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.5rem;">Fall 2024 — fastest response curve</p>
+        <div class="bar-row"><div class="bar-label">Week 1</div><div class="bar-track"><div class="bar-fill green" data-width="54"></div></div><div class="bar-val">85 (54%)</div></div>
+        <div class="bar-row"><div class="bar-label">Week 2</div><div class="bar-track"><div class="bar-fill green" data-width="27"></div></div><div class="bar-val">43 (27%)</div></div>
+        <div class="bar-row"><div class="bar-label">Week 3</div><div class="bar-track"><div class="bar-fill green" data-width="10"></div></div><div class="bar-val">16 (10%)</div></div>
+        <div class="bar-row"><div class="bar-label">Week 4+</div><div class="bar-track"><div class="bar-fill green" data-width="8"></div></div><div class="bar-val">13 (8%)</div></div>
+      </div>
+      <div>
+        <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.5rem;">Fall 2025 — batched distribution</p>
+        <div class="bar-row"><div class="bar-label">Nov 24</div><div class="bar-track"><div class="bar-fill red" data-width="38"></div></div><div class="bar-val">50 FE</div></div>
+        <div class="bar-row"><div class="bar-label">Nov 25–Dec 2</div><div class="bar-track"><div class="bar-fill red" data-width="22"></div></div><div class="bar-val">29 FE</div></div>
+        <div class="bar-row"><div class="bar-label">Dec 3</div><div class="bar-track"><div class="bar-fill red" data-width="24"></div></div><div class="bar-val">31 FE</div></div>
+        <div class="bar-row"><div class="bar-label">Dec 4–11</div><div class="bar-track"><div class="bar-fill red" data-width="16"></div></div><div class="bar-val">21 FE</div></div>
+      </div>
+    </div>
+
+    <h3>Survey duration (FE, median minutes, completions under 2hr)</h3>
+    <table>
+      <thead><tr><th>Semester</th><th>25th %ile</th><th>Median</th><th>75th %ile</th><th>n</th></tr></thead>
+      <tbody>
+        <tr><td>Fall 2023</td><td class="mono">33.0</td><td class="mono">44.9</td><td class="mono">65.0</td><td class="mono muted">89</td></tr>
+        <tr><td>Spring 2024</td><td class="mono">29.3</td><td class="mono">44.9</td><td class="mono">62.6</td><td class="mono muted">83</td></tr>
+        <tr><td>Fall 2024</td><td class="mono">38.9</td><td class="mono">49.1</td><td class="mono">71.2</td><td class="mono muted">72</td></tr>
+        <tr><td>Spring 2025</td><td class="mono">34.8</td><td class="mono">46.7</td><td class="mono">63.2</td><td class="mono muted">53</td></tr>
+        <tr><td>Fall 2025</td><td class="mono">30.2</td><td class="mono">42.0</td><td class="mono">62.3</td><td class="mono muted">79</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout amber">
+      <div class="callout-label">Observation</div>
+      <p>FE survey duration has remained between 42–49 minutes (median) across all semesters. The time commitment is stable, not increasing — the bottleneck is distribution lag and initial engagement, not survey length changes over time.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ CONVERSION ════════════ -->
+<section id="conversion">
+  <div class="panel reveal">
+    <div class="panel-header">
+      <div class="panel-title">Conversion Rates</div>
+      <span class="panel-badge green">Conversion</span>
+    </div>
+    <p class="panel-desc">Completion rates traced from each student's submitted contacts through to survey response, linked by student ID.</p>
+
+    <div class="split">
+      <div>
+        <div class="split-label fall">Fall Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Triads</th><th>FE</th><th>CW</th><th>SV</th><th>All 3</th></tr></thead>
+          <tbody>
+            <tr><td>Fall 2023</td><td class="mono">355</td><td class="mono">37.5%</td><td class="mono">28.2%</td><td class="mono">29.0%</td><td class="mono">11.8%</td></tr>
+            <tr><td>Fall 2024*</td><td class="mono">187</td><td class="mono">33.7%</td><td class="mono">28.9%</td><td class="mono good">35.8%</td><td class="mono good">16.6%</td></tr>
+            <tr><td><strong>Fall 2025</strong></td><td class="mono">513</td><td class="mono bad">25.5%</td><td class="mono bad">17.5%</td><td class="mono">18.5%</td><td class="mono bad">6.2%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="split-label spring">Spring Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Triads</th><th>FE</th><th>CW</th><th>SV</th><th>All 3</th></tr></thead>
+          <tbody>
+            <tr><td>Spring 2024</td><td class="mono">319</td><td class="mono">35.1%</td><td class="mono">25.7%</td><td class="mono">22.9%</td><td class="mono">9.7%</td></tr>
+            <tr><td>Spring 2025</td><td class="mono">263</td><td class="mono">27.8%</td><td class="mono">18.6%</td><td class="mono">20.2%</td><td class="mono">8.7%</td></tr>
+            <tr><td class="muted">Spring 2026</td><td class="mono muted">266</td><td class="mono muted" colspan="4">Survey distribution pending</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p style="font-size:0.72rem;color:var(--text-muted);margin-top:0.5rem;">*Fall 2024: 48 FE responses could not be linked (student ID inconsistently populated), so 33.7% likely understates actual conversion.</p>
+
+    <h3>All-three-completed rate by semester</h3>
+    <div class="bar-row"><div class="bar-label">Fall '23</div><div class="bar-track"><div class="bar-fill amber" data-width="59"></div></div><div class="bar-val">11.8%</div></div>
+    <div class="bar-row"><div class="bar-label">Spr '24</div><div class="bar-track"><div class="bar-fill blue" data-width="49"></div></div><div class="bar-val">9.7%</div></div>
+    <div class="bar-row"><div class="bar-label">Fall '24</div><div class="bar-track"><div class="bar-fill green" data-width="83"></div></div><div class="bar-val">16.6%</div></div>
+    <div class="bar-row"><div class="bar-label">Spr '25</div><div class="bar-track"><div class="bar-fill blue" data-width="44"></div></div><div class="bar-val">8.7%</div></div>
+    <div class="bar-row"><div class="bar-label">Fall '25</div><div class="bar-track"><div class="bar-fill red" data-width="31"></div></div><div class="bar-val">6.2%</div></div>
+
+    <div class="callout green" style="margin-top:1.25rem;">
+      <div class="callout-label">Benchmark: Fall 2024</div>
+      <p>Fall 2024 had the fewest submitted triads (187) and fastest distribution (4-day time-to-50%), yet achieved the highest all-three-completed rate (16.6%). 48 additional FE responses could not be linked to Step 2B, so the actual rate may be higher.</p>
+    </div>
+
+    <h3>FE abandonment rate (started but did not finish)</h3>
+    <table>
+      <thead><tr><th>Semester</th><th>Started</th><th>Finished</th><th>Abandoned</th><th>Abandon rate</th></tr></thead>
+      <tbody>
+        <tr><td>Fall 2023</td><td class="mono">152</td><td class="mono">133</td><td class="mono">19</td><td class="mono">12.5%</td></tr>
+        <tr><td>Spring 2024</td><td class="mono">136</td><td class="mono">113</td><td class="mono">23</td><td class="mono">16.9%</td></tr>
+        <tr><td>Fall 2024</td><td class="mono">141</td><td class="mono">111</td><td class="mono">30</td><td class="mono bad">21.3%</td></tr>
+        <tr><td>Spring 2025</td><td class="mono">96</td><td class="mono">73</td><td class="mono">23</td><td class="mono bad">24.0%</td></tr>
+        <tr><td>Fall 2025</td><td class="mono">131</td><td class="mono">131</td><td class="mono">0</td><td class="mono good">0.0%</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.72rem;color:var(--text-muted);">Fall 2025 showing 0% may reflect Qualtrics export settings (partial responses may not have been included). Earlier semesters show an upward abandonment trend from 12.5% to 24.0%.</p>
+  </div>
+</section>
+
+<!-- ════════════ EMAIL QUALITY ════════════ -->
+<section id="email">
+  <div class="panel reveal">
+    <div class="panel-header">
+      <div class="panel-title">Email Quality & Completion</div>
+      <span class="panel-badge blue">Email</span>
+    </div>
+    <p class="panel-desc">Tracking the relationship between contact email type and survey completion across semesters.</p>
+
+    <h3>Triad email configuration (submission composition)</h3>
+    <div class="split">
+      <div>
+        <div class="split-label fall">Fall Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Triads</th><th>All work</th><th>Mixed</th><th>All personal</th></tr></thead>
+          <tbody>
+            <tr><td>Fall 2023</td><td class="mono">530</td><td class="mono">43.4%</td><td class="mono">27.2%</td><td class="mono">29.4%</td></tr>
+            <tr><td>Fall 2024</td><td class="mono">195</td><td class="mono">26.2%</td><td class="mono">34.4%</td><td class="mono">39.5%</td></tr>
+            <tr><td>Fall 2025</td><td class="mono">517</td><td class="mono">36.6%</td><td class="mono">32.7%</td><td class="mono">30.8%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="split-label spring">Spring Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Triads</th><th>All work</th><th>Mixed</th><th>All personal</th></tr></thead>
+          <tbody>
+            <tr><td>Spring 2024</td><td class="mono">319</td><td class="mono">40.4%</td><td class="mono">26.0%</td><td class="mono">33.5%</td></tr>
+            <tr><td>Spring 2025</td><td class="mono">264</td><td class="mono">26.5%</td><td class="mono">35.2%</td><td class="mono">38.3%</td></tr>
+            <tr><td><strong>Spring 2026</strong></td><td class="mono">266</td><td class="mono good">56.4%</td><td class="mono">23.7%</td><td class="mono good">19.9%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Composition shift chart -->
+    <div class="reveal" style="overflow-x:auto;margin:1.5rem 0;">
+      <svg viewBox="0 0 820 180" style="width:100%;height:auto;font-family:'IBM Plex Sans',sans-serif;">
+        <text x="410" y="18" text-anchor="middle" fill="#3d3a35" font-size="12" font-weight="600">Triad Email Composition: Fall 2025 → Spring 2026</text>
+        <text x="148" y="56" text-anchor="end" fill="#3d3a35" font-size="11" font-weight="500">Fall 2025</text>
+        <text x="148" y="69" text-anchor="end" fill="#8a857d" font-size="9" font-family="'IBM Plex Mono',monospace">n=517</text>
+        <rect x="155" y="42" width="219.6" height="30" rx="3" fill="#16753a" opacity="0.82"/>
+        <text x="264.8" y="62" text-anchor="middle" fill="white" font-size="10" font-weight="600">36.6%</text>
+        <rect x="374.6" y="42" width="196.2" height="30" rx="0" fill="#b45309" opacity="0.72"/>
+        <text x="472.7" y="62" text-anchor="middle" fill="white" font-size="10" font-weight="600">32.7%</text>
+        <rect x="570.8" y="42" width="184.8" height="30" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="663.2" y="62" text-anchor="middle" fill="white" font-size="10" font-weight="600">30.8%</text>
+        <text x="148" y="104" text-anchor="end" fill="#3d3a35" font-size="11" font-weight="600">Spring 2026</text>
+        <text x="148" y="117" text-anchor="end" fill="#8a857d" font-size="9" font-family="'IBM Plex Mono',monospace">n=266</text>
+        <rect x="155" y="90" width="338.4" height="30" rx="3" fill="#16753a" opacity="0.82"/>
+        <text x="324.2" y="110" text-anchor="middle" fill="white" font-size="10" font-weight="700">56.4%</text>
+        <rect x="493.4" y="90" width="142.2" height="30" rx="0" fill="#b45309" opacity="0.72"/>
+        <text x="564.5" y="110" text-anchor="middle" fill="white" font-size="10" font-weight="600">23.7%</text>
+        <rect x="635.6" y="90" width="119.4" height="30" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="695.3" y="110" text-anchor="middle" fill="white" font-size="10" font-weight="600">19.9%</text>
+        <text x="324.2" y="137" text-anchor="middle" fill="#16753a" font-size="9" font-weight="600" font-family="'IBM Plex Mono',monospace">↑ +19.8 pp</text>
+        <text x="695.3" y="137" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600" font-family="'IBM Plex Mono',monospace">↓ −10.9 pp</text>
+        <rect x="250" y="155" width="10" height="10" rx="2" fill="#16753a" opacity="0.82"/>
+        <text x="264" y="164" fill="#3d3a35" font-size="9">All work</text>
+        <rect x="340" y="155" width="10" height="10" rx="2" fill="#b45309" opacity="0.72"/>
+        <text x="354" y="164" fill="#3d3a35" font-size="9">Mixed</text>
+        <rect x="410" y="155" width="10" height="10" rx="2" fill="#c53030" opacity="0.72"/>
+        <text x="424" y="164" fill="#3d3a35" font-size="9">All personal</text>
+      </svg>
+    </div>
+
+    <h3>Completion rate by contact email type — all roles</h3>
+    <div class="split">
+      <div>
+        <div class="split-label fall">Fall Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Role</th><th>Work</th><th>Personal</th><th>Ratio</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="3" style="vertical-align:top;">Fall '23</td><td>FE</td><td class="mono">47.7%</td><td class="mono">26.5%</td><td class="mono">1.8×</td></tr>
+            <tr><td>CW</td><td class="mono">35.3%</td><td class="mono">20.0%</td><td class="mono">1.8×</td></tr>
+            <tr><td>SV</td><td class="mono">34.9%</td><td class="mono">23.3%</td><td class="mono">1.5×</td></tr>
+            <tr style="border-top:2px solid var(--border);"><td rowspan="3" style="vertical-align:top;">Fall '24*</td><td>FE</td><td class="mono">40.6%</td><td class="mono">28.8%</td><td class="mono">1.4×</td></tr>
+            <tr><td>CW</td><td class="mono">32.4%</td><td class="mono">25.5%</td><td class="mono">1.3×</td></tr>
+            <tr><td>SV</td><td class="mono">46.8%</td><td class="mono">25.0%</td><td class="mono">1.9×</td></tr>
+            <tr style="border-top:2px solid var(--border);"><td rowspan="3" style="vertical-align:top;"><strong>Fall '25</strong></td><td>FE</td><td class="mono">36.5%</td><td class="mono">14.7%</td><td class="mono bad">2.5×</td></tr>
+            <tr><td>CW</td><td class="mono">25.5%</td><td class="mono">8.8%</td><td class="mono bad">2.9×</td></tr>
+            <tr><td>SV</td><td class="mono">26.5%</td><td class="mono">9.8%</td><td class="mono bad">2.7×</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="split-label spring">Spring Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Role</th><th>Work</th><th>Personal</th><th>Ratio</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="3" style="vertical-align:top;">Spr '24</td><td>FE</td><td class="mono">39.1%</td><td class="mono">30.8%</td><td class="mono">1.3×</td></tr>
+            <tr><td>CW</td><td class="mono">32.7%</td><td class="mono">19.2%</td><td class="mono">1.7×</td></tr>
+            <tr><td>SV</td><td class="mono">25.0%</td><td class="mono">21.6%</td><td class="mono">1.2×</td></tr>
+            <tr style="border-top:2px solid var(--border);"><td rowspan="3" style="vertical-align:top;"><strong>Spr '25</strong></td><td>FE</td><td class="mono">42.2%</td><td class="mono">18.4%</td><td class="mono bad">2.3×</td></tr>
+            <tr><td>CW</td><td class="mono">25.5%</td><td class="mono">13.5%</td><td class="mono">1.9×</td></tr>
+            <tr><td>SV</td><td class="mono">24.8%</td><td class="mono">14.5%</td><td class="mono">1.7×</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Work vs Personal FE gap chart -->
+    <div class="reveal" style="overflow-x:auto;margin:1.5rem 0;">
+      <svg viewBox="0 0 820 310" style="width:100%;height:auto;font-family:'IBM Plex Sans',sans-serif;">
+        <text x="410" y="18" text-anchor="middle" fill="#3d3a35" font-size="12" font-weight="600">FE Completion: Work vs Personal Email (gap widening)</text>
+        <line x1="90" y1="45" x2="90" y2="250" stroke="#e0ded9" stroke-width="1"/>
+        <line x1="90" y1="45" x2="770" y2="45" stroke="#e0ded9" stroke-width="0.5" stroke-dasharray="3,3"/>
+        <line x1="90" y1="96.2" x2="770" y2="96.2" stroke="#e0ded9" stroke-width="0.5" stroke-dasharray="3,3"/>
+        <line x1="90" y1="147.5" x2="770" y2="147.5" stroke="#e0ded9" stroke-width="0.5" stroke-dasharray="3,3"/>
+        <line x1="90" y1="198.8" x2="770" y2="198.8" stroke="#e0ded9" stroke-width="0.5" stroke-dasharray="3,3"/>
+        <line x1="90" y1="250" x2="770" y2="250" stroke="#e0ded9" stroke-width="1"/>
+        <text x="82" y="49" text-anchor="end" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">50%</text>
+        <text x="82" y="100" text-anchor="end" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">40%</text>
+        <text x="82" y="151" text-anchor="end" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">30%</text>
+        <text x="82" y="202" text-anchor="end" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">20%</text>
+        <text x="82" y="254" text-anchor="end" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">10%</text>
+        <rect x="120" y="54.6" width="38" height="195.4" rx="3" fill="#16753a" opacity="0.82"/>
+        <rect x="162" y="141.5" width="38" height="108.5" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="139" y="49" text-anchor="middle" fill="#16753a" font-size="9" font-weight="600">47.7</text>
+        <text x="181" y="136" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600">26.5</text>
+        <text x="155" y="268" text-anchor="middle" fill="#3d3a35" font-size="9">F23</text>
+        <text x="155" y="280" text-anchor="middle" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">1.8×</text>
+        <rect x="250" y="70.2" width="38" height="179.8" rx="3" fill="#16753a" opacity="0.82"/>
+        <rect x="292" y="86.8" width="38" height="163.2" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="269" y="64" text-anchor="middle" fill="#16753a" font-size="9" font-weight="600">39.1</text>
+        <text x="311" y="81" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600">30.8</text>
+        <text x="285" y="268" text-anchor="middle" fill="#3d3a35" font-size="9">S24</text>
+        <text x="285" y="280" text-anchor="middle" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">1.3×</text>
+        <rect x="380" y="66.6" width="38" height="183.4" rx="3" fill="#16753a" opacity="0.82"/>
+        <rect x="422" y="91.2" width="38" height="158.8" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="399" y="61" text-anchor="middle" fill="#16753a" font-size="9" font-weight="600">40.6</text>
+        <text x="441" y="86" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600">28.8</text>
+        <text x="415" y="268" text-anchor="middle" fill="#3d3a35" font-size="9">F24</text>
+        <text x="415" y="280" text-anchor="middle" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">1.4×</text>
+        <rect x="510" y="63.4" width="38" height="186.6" rx="3" fill="#16753a" opacity="0.82"/>
+        <rect x="552" y="162.2" width="38" height="87.8" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="529" y="58" text-anchor="middle" fill="#16753a" font-size="9" font-weight="600">42.2</text>
+        <text x="571" y="157" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600">18.4</text>
+        <text x="545" y="268" text-anchor="middle" fill="#3d3a35" font-size="9">S25</text>
+        <text x="545" y="280" text-anchor="middle" fill="#c53030" font-size="8" font-weight="600" font-family="'IBM Plex Mono',monospace">2.3×</text>
+        <rect x="640" y="75" width="38" height="175" rx="3" fill="#16753a" opacity="0.82"/>
+        <rect x="682" y="189.6" width="38" height="60.4" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="659" y="70" text-anchor="middle" fill="#16753a" font-size="9" font-weight="600">36.5</text>
+        <text x="701" y="185" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600">14.7</text>
+        <text x="675" y="268" text-anchor="middle" fill="#3d3a35" font-size="9">F25</text>
+        <text x="675" y="280" text-anchor="middle" fill="#c53030" font-size="8" font-weight="700" font-family="'IBM Plex Mono',monospace">2.5×</text>
+        <rect x="300" y="296" width="10" height="10" rx="2" fill="#16753a" opacity="0.82"/>
+        <text x="314" y="305" fill="#3d3a35" font-size="9">Work email</text>
+        <rect x="400" y="296" width="10" height="10" rx="2" fill="#c53030" opacity="0.72"/>
+        <text x="414" y="305" fill="#3d3a35" font-size="9">Personal email</text>
+      </svg>
+    </div>
+
+    <h3>All-work vs all-personal triads — per-role and all-three rate</h3>
+    <div class="split">
+      <div>
+        <div class="split-label fall">Fall Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Config</th><th>FE</th><th>CW</th><th>SV</th><th>All 3</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="2" style="vertical-align:top;">F23</td><td style="color:var(--green);">Work (149)</td><td class="mono">47.7%</td><td class="mono">39.6%</td><td class="mono">36.9%</td><td class="mono good">19.5%</td></tr>
+            <tr><td style="color:var(--red);">Pers (98)</td><td class="mono">18.4%</td><td class="mono">16.3%</td><td class="mono">19.4%</td><td class="mono">3.1%</td></tr>
+            <tr style="border-top:2px solid var(--border);"><td rowspan="2" style="vertical-align:top;">F24</td><td style="color:var(--green);">Work (49)</td><td class="mono">46.9%</td><td class="mono">36.7%</td><td class="mono">55.1%</td><td class="mono good">24.5%</td></tr>
+            <tr><td style="color:var(--red);">Pers (74)</td><td class="mono">27.0%</td><td class="mono">25.7%</td><td class="mono">25.7%</td><td class="mono">14.9%</td></tr>
+            <tr style="border-top:2px solid var(--border);"><td rowspan="2" style="vertical-align:top;"><strong>F25</strong></td><td style="color:var(--green);">Work (185)</td><td class="mono">37.8%</td><td class="mono">28.1%</td><td class="mono">28.1%</td><td class="mono">9.2%</td></tr>
+            <tr><td style="color:var(--red);">Pers (158)</td><td class="mono bad">10.8%</td><td class="mono bad">8.2%</td><td class="mono bad">6.3%</td><td class="mono bad">1.9%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="split-label spring">Spring Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Config</th><th>FE</th><th>CW</th><th>SV</th><th>All 3</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="2" style="vertical-align:top;">S24</td><td style="color:var(--green);">Work (129)</td><td class="mono">41.9%</td><td class="mono">32.6%</td><td class="mono">27.9%</td><td class="mono">12.4%</td></tr>
+            <tr><td style="color:var(--red);">Pers (106)</td><td class="mono">29.2%</td><td class="mono">21.7%</td><td class="mono">23.6%</td><td class="mono">9.4%</td></tr>
+            <tr style="border-top:2px solid var(--border);"><td rowspan="2" style="vertical-align:top;"><strong>S25</strong></td><td style="color:var(--green);">Work (70)</td><td class="mono">44.3%</td><td class="mono">30.0%</td><td class="mono">31.4%</td><td class="mono good">15.7%</td></tr>
+            <tr><td style="color:var(--red);">Pers (100)</td><td class="mono">14.0%</td><td class="mono">15.0%</td><td class="mono">14.0%</td><td class="mono">6.0%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- All-work vs all-personal chart -->
+    <div class="reveal" style="overflow-x:auto;margin:1.5rem 0;">
+      <svg viewBox="0 0 820 280" style="width:100%;height:auto;font-family:'IBM Plex Sans',sans-serif;">
+        <text x="410" y="18" text-anchor="middle" fill="#3d3a35" font-size="12" font-weight="600">All-Three-Completed: All-Work vs All-Personal Triads</text>
+        <line x1="90" y1="40" x2="90" y2="215" stroke="#e0ded9" stroke-width="1"/>
+        <line x1="90" y1="215" x2="770" y2="215" stroke="#e0ded9" stroke-width="1"/>
+        <line x1="90" y1="40" x2="770" y2="40" stroke="#e0ded9" stroke-width="0.5" stroke-dasharray="3,3"/>
+        <line x1="90" y1="92.5" x2="770" y2="92.5" stroke="#e0ded9" stroke-width="0.5" stroke-dasharray="3,3"/>
+        <line x1="90" y1="145" x2="770" y2="145" stroke="#e0ded9" stroke-width="0.5" stroke-dasharray="3,3"/>
+        <text x="82" y="44" text-anchor="end" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">25%</text>
+        <text x="82" y="96" text-anchor="end" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">15%</text>
+        <text x="82" y="149" text-anchor="end" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">5%</text>
+        <text x="82" y="219" text-anchor="end" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">0%</text>
+        <rect x="115" y="78.5" width="38" height="136.5" rx="3" fill="#16753a" opacity="0.82"/>
+        <rect x="157" y="193.3" width="38" height="21.7" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="134" y="73" text-anchor="middle" fill="#16753a" font-size="9" font-weight="600">19.5</text>
+        <text x="176" y="188" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600">3.1</text>
+        <text x="150" y="233" text-anchor="middle" fill="#3d3a35" font-size="9">F23</text>
+        <text x="150" y="245" text-anchor="middle" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">6.3×</text>
+        <rect x="245" y="128.2" width="38" height="86.8" rx="3" fill="#16753a" opacity="0.82"/>
+        <rect x="287" y="149.2" width="38" height="65.8" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="264" y="123" text-anchor="middle" fill="#16753a" font-size="9" font-weight="600">12.4</text>
+        <text x="306" y="144" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600">9.4</text>
+        <text x="280" y="233" text-anchor="middle" fill="#3d3a35" font-size="9">S24</text>
+        <text x="280" y="245" text-anchor="middle" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">1.3×</text>
+        <rect x="375" y="43.5" width="38" height="171.5" rx="3" fill="#16753a" opacity="0.82"/>
+        <rect x="417" y="110.7" width="38" height="104.3" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="394" y="38" text-anchor="middle" fill="#16753a" font-size="9" font-weight="700">24.5</text>
+        <text x="436" y="105" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600">14.9</text>
+        <text x="410" y="233" text-anchor="middle" fill="#3d3a35" font-size="9">F24</text>
+        <text x="410" y="245" text-anchor="middle" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">1.6×</text>
+        <rect x="505" y="104.8" width="38" height="110.2" rx="3" fill="#16753a" opacity="0.82"/>
+        <rect x="547" y="172.8" width="38" height="42.2" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="524" y="100" text-anchor="middle" fill="#16753a" font-size="9" font-weight="600">15.7</text>
+        <text x="566" y="168" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600">6.0</text>
+        <text x="540" y="233" text-anchor="middle" fill="#3d3a35" font-size="9">S25</text>
+        <text x="540" y="245" text-anchor="middle" fill="#8a857d" font-size="8" font-family="'IBM Plex Mono',monospace">2.6×</text>
+        <rect x="635" y="150.6" width="38" height="64.4" rx="3" fill="#16753a" opacity="0.82"/>
+        <rect x="677" y="201.7" width="38" height="13.3" rx="3" fill="#c53030" opacity="0.72"/>
+        <text x="654" y="146" text-anchor="middle" fill="#16753a" font-size="9" font-weight="600">9.2</text>
+        <text x="696" y="197" text-anchor="middle" fill="#c53030" font-size="9" font-weight="600">1.9</text>
+        <text x="670" y="233" text-anchor="middle" fill="#3d3a35" font-size="9">F25</text>
+        <text x="670" y="245" text-anchor="middle" fill="#c53030" font-size="8" font-weight="700" font-family="'IBM Plex Mono',monospace">4.8×</text>
+        <rect x="280" y="262" width="10" height="10" rx="2" fill="#16753a" opacity="0.82"/>
+        <text x="294" y="271" fill="#3d3a35" font-size="9">All-work triads</text>
+        <rect x="400" y="262" width="10" height="10" rx="2" fill="#c53030" opacity="0.72"/>
+        <text x="414" y="271" fill="#3d3a35" font-size="9">All-personal triads</text>
+      </svg>
+    </div>
+
+    <div class="callout blue">
+      <div class="callout-label">Spring 2026 screening impact</div>
+      <p>The Step 2B form was updated with language requiring company email addresses and readiness checks. All-work triads rose from 36.6% to 56.4%, all-personal dropped from 30.8% to 19.9%, and within-triad domain matching increased from 58.6% to 79.3%. Given the widening work-vs-personal gap (2.5–2.9× across roles in Fall 2025, 4.8× at the triad level), this shift in submission composition may be associated with improved downstream conversion.</p>
+    </div>
+
+    <h3>Per-role work email submission rate — Fall 2025 vs Spring 2026</h3>
+    <table>
+      <thead><tr><th>Role</th><th>Fall 2025</th><th>Spring 2026</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td>Focal Employee</td><td class="mono">43.5%</td><td class="mono good">59.2%</td><td class="mono" style="color:var(--green);">+15.7 pp</td></tr>
+        <tr><td>Coworker</td><td class="mono">46.2%</td><td class="mono good">60.3%</td><td class="mono" style="color:var(--green);">+14.1 pp</td></tr>
+        <tr><td>Supervisor</td><td class="mono">48.2%</td><td class="mono good">61.0%</td><td class="mono" style="color:var(--green);">+12.8 pp</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ════════════ DOMAIN ════════════ -->
+<section id="domain">
+  <div class="panel reveal">
+    <div class="panel-header">
+      <div class="panel-title">Domain Consistency</div>
+      <span class="panel-badge purple">Domain</span>
+    </div>
+    <p class="panel-desc">The share of triads where all three contacts share the same email domain — a proxy for whether submitted contacts work at the same organization.</p>
+
+    <div class="split">
+      <div>
+        <div class="split-label fall">Fall Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Triads</th><th>All 3 same</th><th>2 of 3</th><th>All diff</th></tr></thead>
+          <tbody>
+            <tr><td>Fall 2023</td><td class="mono">530</td><td class="mono">57.5%</td><td class="mono">32.8%</td><td class="mono">9.6%</td></tr>
+            <tr><td>Fall 2024</td><td class="mono">195</td><td class="mono">50.8%</td><td class="mono">40.5%</td><td class="mono">8.7%</td></tr>
+            <tr><td>Fall 2025</td><td class="mono">517</td><td class="mono">58.6%</td><td class="mono">31.5%</td><td class="mono">9.9%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="split-label spring">Spring Semesters</div>
+        <table>
+          <thead><tr><th>Semester</th><th>Triads</th><th>All 3 same</th><th>2 of 3</th><th>All diff</th></tr></thead>
+          <tbody>
+            <tr><td>Spring 2024</td><td class="mono">319</td><td class="mono">58.9%</td><td class="mono">31.3%</td><td class="mono">9.7%</td></tr>
+            <tr><td>Spring 2025</td><td class="mono">264</td><td class="mono">47.7%</td><td class="mono">38.6%</td><td class="mono">13.6%</td></tr>
+            <tr><td><strong>Spring 2026</strong></td><td class="mono">266</td><td class="mono good">79.3%</td><td class="mono">15.0%</td><td class="mono good">5.6%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3>All-same-domain rate</h3>
+    <div class="bar-row"><div class="bar-label">Fall '23</div><div class="bar-track"><div class="bar-fill purple" data-width="58"></div></div><div class="bar-val">57.5%</div></div>
+    <div class="bar-row"><div class="bar-label">Spr '24</div><div class="bar-track"><div class="bar-fill purple" data-width="59"></div></div><div class="bar-val">58.9%</div></div>
+    <div class="bar-row"><div class="bar-label">Fall '24</div><div class="bar-track"><div class="bar-fill purple" data-width="51"></div></div><div class="bar-val">50.8%</div></div>
+    <div class="bar-row"><div class="bar-label">Spr '25</div><div class="bar-track"><div class="bar-fill purple" data-width="48"></div></div><div class="bar-val">47.7%</div></div>
+    <div class="bar-row"><div class="bar-label">Fall '25</div><div class="bar-track"><div class="bar-fill purple" data-width="59"></div></div><div class="bar-val">58.6%</div></div>
+    <div class="bar-row"><div class="bar-label">Spr '26</div><div class="bar-track"><div class="bar-fill green" data-width="79"></div></div><div class="bar-val">79.3%</div></div>
+
+    <div class="callout purple" style="margin-top:1rem;">
+      <div class="callout-label">Interpretation</div>
+      <p>Higher domain matching rates are consistent with students submitting contacts who work at the same organization. The 20+ percentage-point increase in Spring 2026 coincides with the introduction of screening requirements, suggesting these changes may be filtering for within-organization workplace relationships.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ CURRENT SEMESTER ════════════ -->
+<section id="current">
+  <div class="panel reveal">
+    <div class="panel-header">
+      <div class="panel-title">Spring 2026 — Submission Pipeline</div>
+      <span class="panel-badge green" style="display:inline-flex;align-items:center;gap:0.35rem;">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 5px rgba(22,117,58,0.4);"></span>
+        Collecting
+      </span>
+    </div>
+    <p class="panel-desc">Submission data as of March 10, 2026. Survey distribution has not yet begun — conversion data will be added once surveys close.</p>
+
+    <div class="metric-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="metric-card amber"><div class="mc-value">544</div><div class="mc-label">Students in BUAD 304</div></div>
+      <div class="metric-card blue"><div class="mc-value">354</div><div class="mc-label">Opened Step 2B</div><div class="mc-sub">65.1% of class</div></div>
+      <div class="metric-card amber"><div class="mc-value">267</div><div class="mc-label">Completed form</div><div class="mc-sub">75.4% of openers</div></div>
+      <div class="metric-card green"><div class="mc-value">261</div><div class="mc-label">Valid submissions</div><div class="mc-sub">6 unusable</div></div>
+    </div>
+
+    <h3>Process changes this semester</h3>
+    <div class="mini-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
+      <div class="mini-card" style="text-align:left;"><strong style="font-size:0.82rem;">Company email language</strong><br><span style="font-size:0.78rem;color:var(--text-muted);">Explicit requirement in Step 2B form</span></div>
+      <div class="mini-card" style="text-align:left;"><strong style="font-size:0.82rem;">Readiness screening</strong><br><span style="font-size:0.78rem;color:var(--text-muted);">Students routed by preparation level</span></div>
+      <div class="mini-card" style="text-align:left;"><strong style="font-size:0.82rem;">Rolling distribution</strong><br><span style="font-size:0.78rem;color:var(--text-muted);">Surveys sent as contacts come in</span></div>
+      <div class="mini-card" style="text-align:left;"><strong style="font-size:0.82rem;">Employee FAQ site</strong><br><span style="font-size:0.78rem;color:var(--text-muted);">Participant-facing resource</span></div>
+      <div class="mini-card" style="text-align:left;"><strong style="font-size:0.82rem;">Firmer deadline</strong><br><span style="font-size:0.78rem;color:var(--text-muted);">Mar 6 cutoff, outreach to Mar 13</span></div>
+      <div class="mini-card" style="text-align:left;"><strong style="font-size:0.82rem;">Deferred +1 credit</strong><br><span style="font-size:0.78rem;color:var(--text-muted);">Determination after Step 2B close</span></div>
+    </div>
+
+    <h3>Multi-submission comparison</h3>
+    <table>
+      <thead><tr><th>Metric</th><th>Fall 2025</th><th>Spring 2026</th></tr></thead>
+      <tbody>
+        <tr><td>Total submissions</td><td class="mono">665</td><td class="mono">354</td></tr>
+        <tr><td>Unique students</td><td class="mono">539</td><td class="mono">307</td></tr>
+        <tr><td>Multi-submitters</td><td class="mono">95 <span class="pct">(125 extra)</span></td><td class="mono good">37 <span class="pct">(47 extra)</span></td></tr>
+        <tr><td>Submission window</td><td class="mono">Sep 18 – Oct 24 <span class="pct">(36 days)</span></td><td class="mono">Feb 11 – Mar 9 <span class="pct">(26 days)</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Organization type (Spring 2026, n=267)</h3>
+    <div class="bar-row"><div class="bar-label" style="min-width:150px">Small/med business</div><div class="bar-track"><div class="bar-fill amber" data-width="27"></div></div><div class="bar-val">27.3%</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:150px">Large corporation</div><div class="bar-track"><div class="bar-fill amber" data-width="15"></div></div><div class="bar-val">15.0%</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:150px">Higher education</div><div class="bar-track"><div class="bar-fill amber" data-width="13"></div></div><div class="bar-val">13.1%</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:150px">Healthcare</div><div class="bar-track"><div class="bar-fill amber" data-width="8"></div></div><div class="bar-val">8.2%</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:150px">Retail/restaurant</div><div class="bar-track"><div class="bar-fill amber" data-width="6"></div></div><div class="bar-val">6.4%</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:150px">Other</div><div class="bar-track"><div class="bar-fill amber" data-width="30"></div></div><div class="bar-val">30.0%</div></div>
+  </div>
+</section>
+
+<!-- ════════════ WATCH ITEMS ════════════ -->
+<section id="watch">
+  <div class="panel reveal">
+    <div class="panel-header">
+      <div class="panel-title">Watch Items</div>
+      <span class="panel-badge red">Monitor</span>
+    </div>
+    <p class="panel-desc">Patterns in the current semester's data to monitor. Updated as new data becomes available.</p>
+
+    <div class="split">
+      <div>
+        <div class="callout red">
+          <div class="callout-label">.edu emails — 15% of submissions</div>
+          <p>83 usc.edu + 10 marshall.usc.edu contact emails. Higher education orgs rose from 6.8% to 13.1%. Could indicate legitimate USC staff — or students submitting campus contacts outside the intended participant profile.</p>
+        </div>
+      </div>
+      <div>
+        <div class="callout amber">
+          <div class="callout-label">Family connections — 63%</div>
+          <p>43% immediate family, 6% extended, 14% family friends. Common for undergraduates, but worth considering from a data independence standpoint.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>Relationship to focal employee (Spring 2026, n=267)</h3>
+    <div class="bar-row"><div class="bar-label" style="min-width:130px">Immediate family</div><div class="bar-track"><div class="bar-fill red" data-width="43"></div></div><div class="bar-val">43% (114)</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:130px">Family friend</div><div class="bar-track"><div class="bar-fill amber" data-width="14"></div></div><div class="bar-val">14% (37)</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:130px">Current coworker</div><div class="bar-track"><div class="bar-fill green" data-width="13"></div></div><div class="bar-val">13% (35)</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:130px">Former coworker</div><div class="bar-track"><div class="bar-fill green" data-width="9"></div></div><div class="bar-val">9% (23)</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:130px">Personal friend</div><div class="bar-track"><div class="bar-fill blue" data-width="6"></div></div><div class="bar-val">6% (16)</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:130px">Extended family</div><div class="bar-track"><div class="bar-fill amber" data-width="6"></div></div><div class="bar-val">6% (15)</div></div>
+    <div class="bar-row"><div class="bar-label" style="min-width:130px">Other</div><div class="bar-track"><div class="bar-fill purple" data-width="10"></div></div><div class="bar-val">10% (27)</div></div>
+
+    <div class="callout blue" style="margin-top:1rem;">
+      <div class="callout-label">Remaining personal emails</div>
+      <p>~20% of triads still use all-personal emails. Top domains: gmail.com, yahoo.com, qq.com. Based on prior semesters, these may convert at lower rates.</p>
+    </div>
+  </div>
+</section>
+
+</div><!-- /wrap -->
+
+<footer>
+  <div class="wrap">
+    <p>
+      <strong style="color:var(--text-bright);">MOR Field Study — Pipeline Dashboard</strong><br>
+      USC Marshall School of Business · Behavioral Research Lab<br><br>
+      <strong>Methodology:</strong> Conversion rates trace each student's submitted contacts through to survey completion, linked by student ID. Test/preview responses excluded.<br>
+      <strong>Limitations:</strong> Fall 2024: 48 FE responses could not be linked (student ID inconsistently populated). Fall 2025: supervisor data from .xlsx export.<br>
+      <strong>Update schedule:</strong> Updated at end of each submission window (pre-distribution) and after survey collection closes.<br><br>
+      Last updated: March 10, 2026 · Maintained by Brian Huh · <a href="mailto:huhb@marshall.usc.edu" style="color:var(--accent);">huhb@marshall.usc.edu</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+function go(sel){document.querySelector(sel)?.scrollIntoView({behavior:'smooth'});}
+
+// Reveal on scroll
+const obs=new IntersectionObserver(e=>{e.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');e.target.querySelectorAll('.bar-fill[data-width]').forEach(b=>{setTimeout(()=>b.style.width=b.dataset.width+'%',100);});}});},{threshold:0.08,rootMargin:'0px 0px -30px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// Active tab tracking
+const sections=['top','timing','conversion','email','domain','current','watch'];
+const tabs=document.querySelectorAll('.topbar-tab');
+window.addEventListener('scroll',()=>{
+  const pos=window.scrollY+window.innerHeight/3;
+  sections.forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(el&&pos>=el.offsetTop&&pos<el.offsetTop+el.offsetHeight){
+      tabs.forEach(t=>t.classList.remove('active'));
+      if(tabs[i])tabs[i].classList.add('active');
+    }
+  });
+});
+</script>
+</body>
+</html>
